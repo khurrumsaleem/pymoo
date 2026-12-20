@@ -18,11 +18,26 @@ class PseudoWeights(DecisionMaking):
         if nadir is None:
             nadir = F.max(axis=0)
 
-        # normalized distance to the worst solution
-        pseudo_weights = (nadir - F) / (nadir - ideal)
+        # normalized distance to the worst solution; an objective that is
+        # constant over the front (nadir == ideal) contributes zero instead
+        # of dividing by zero and turning every pseudo weight into NaN
+        objective_range = nadir - ideal
+        pseudo_weights = np.divide(
+            nadir - F,
+            objective_range,
+            out=np.zeros_like(F, dtype=float),
+            where=objective_range != 0,
+        )
 
-        # normalize weights to sum up to one
-        pseudo_weights = pseudo_weights / np.sum(pseudo_weights, axis=1)[:, None]
+        # normalize weights to sum up to one; a point at the nadir in every
+        # objective (including a single-point front) gets uniform weights
+        totals = np.sum(pseudo_weights, axis=1, keepdims=True)
+        pseudo_weights = np.divide(
+            pseudo_weights,
+            totals,
+            out=np.full_like(pseudo_weights, 1.0 / F.shape[1]),
+            where=totals != 0,
+        )
 
         # search for the closest individual having this pseudo weights
         I = np.argmin(np.sum(np.abs(pseudo_weights - self.weights), axis=1))  # noqa: E741
