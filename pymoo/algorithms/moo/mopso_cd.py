@@ -80,15 +80,6 @@ class MOPSO_CD(Algorithm):
         xl, xu = problem.bounds()
         self.v_max = self.max_velocity_rate * (xu - xl)
 
-        # Initialize particles, velocities, and personal bests
-        self.pop = self.sampling.do(problem, self.pop_size, random_state=self.random_state)
-        self.velocities = self.random_state.uniform(-self.v_max, self.v_max, (self.pop_size, problem.n_var))
-        self.pbest = self.pop.copy()  # Personal bests
-        self.pbest_f = np.full((self.pop_size, problem.n_obj), np.inf)  # Initialize with inf
-
-        # Evaluate initial population to set personal best objectives
-        self.evaluator.eval(self.problem, self.pop)
-
     def _initialize_infill(self):
         """Initialize the population and velocities."""
         # Initialize population using sampling
@@ -246,32 +237,19 @@ class MOPSO_CD(Algorithm):
         return leaders
 
     def _update_pbest(self, new_pop):
-        """Update personal best positions."""
+        """Update personal best positions.
+
+        The new position replaces the personal best if it dominates it, and with
+        probability 0.5 if neither dominates the other (Raquel & Naval, 2005). The
+        crowding distance cannot break this tie: over just the two points it is
+        infinite for both.
+        """
         for i in range(len(new_pop)):
-            # Compare new position with personal best
-            if self._dominates(new_pop[i].F, self.pbest_f[i]):
+            if self._dominates(self.pbest_f[i], new_pop[i].F):
+                continue  # keep the current personal best
+            if self._dominates(new_pop[i].F, self.pbest_f[i]) or self.random_state.random() < 0.5:
                 self.pbest[i] = new_pop[i].copy()
                 self.pbest_f[i] = new_pop[i].F.copy()
-            elif self._dominates(self.pbest_f[i], new_pop[i].F):
-                # Keep current pbest
-                pass
-            else:
-                # Non-dominated case: use crowding distance to decide
-                # Combine both solutions to calculate crowding distance
-                F_combined = np.vstack([self.pbest_f[i], new_pop[i].F])
-
-                try:
-                    crowding = self.cd.do(F_combined)
-                    # Select the one with higher crowding distance (more diverse)
-                    if crowding[1] > crowding[0]:  # new solution has higher crowding
-                        self.pbest[i] = new_pop[i].copy()
-                        self.pbest_f[i] = new_pop[i].F.copy()
-                    # Otherwise keep current pbest
-                except Exception:
-                    # Fallback to random selection if crowding distance fails
-                    if self.random_state.random() < 0.5:
-                        self.pbest[i] = new_pop[i].copy()
-                        self.pbest_f[i] = new_pop[i].F.copy()
 
     def _dominates(self, f1, f2):
         """Check if f1 dominates f2."""
