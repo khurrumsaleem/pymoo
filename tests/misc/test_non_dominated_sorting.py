@@ -7,6 +7,7 @@ from pymoo.optimize import minimize
 from pymoo.problems.many import DTLZ2
 from pymoo.functions import load_function
 from pymoo.util.ref_dirs import get_reference_directions
+from pymoo.util.nds.non_dominated_sorting import NonDominatedSorting
 
 
 def assert_fronts_equal(fronts_a, fronts_b):
@@ -162,3 +163,16 @@ def test_equal_during_run(n_obj):
         termination=("n_gen", 200),
         verbose=True,
     )
+
+
+def test_epsilon_is_respected():
+    F = np.array([[1.0, 1.0], [1.05, 1.0], [2.0, 2.0]])
+
+    fronts = NonDominatedSorting().do(F)
+    assert [list(f) for f in fronts] == [[0], [1], [2]]
+
+    fronts = NonDominatedSorting(epsilon=0.1).do(F)
+    assert [list(f) for f in fronts] == [[0, 1], [2]]
+
+    fronts, rank = NonDominatedSorting(epsilon=0.1).do(F, return_rank=True)
+    np.testing.assert_array_equal(rank, [0, 0, 1])

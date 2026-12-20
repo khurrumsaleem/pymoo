@@ -35,9 +35,8 @@ class NonDominatedSorting:
 
         if len(F) == 0:
             fronts = []
-        elif self.dominator is None and F.shape[1] <= MOOCORE_MAX_OBJECTIVES:
-            F_sort = F - self.epsilon if self.epsilon is not None else F
-            ranks = pareto_rank(F_sort)
+        elif self.dominator is None and self.epsilon is None and F.shape[1] <= MOOCORE_MAX_OBJECTIVES:
+            ranks = pareto_rank(F)
             fronts = []
             n_ranked = 0
             for r in range(ranks.max() + 1):
@@ -55,7 +54,7 @@ class NonDominatedSorting:
                 n_fronts = int(1e8)
             from pymoo.util.nds.fast_non_dominated_sort import fast_non_dominated_sort
 
-            raw = fast_non_dominated_sort(F, dominator=self.dominator, **kwargs)
+            raw = fast_non_dominated_sort(F, dominator=self.dominator, epsilon=self.epsilon, **kwargs)
             fronts = []
             n_ranked = 0
             for front in raw:
