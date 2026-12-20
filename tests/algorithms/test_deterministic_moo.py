@@ -131,12 +131,8 @@ def test_multi_objective_deterministic(algorithm_class):
     algorithm2 = create_algorithm_instance(algorithm_class)
 
     # Run algorithm twice with same seed
-    res1 = minimize(
-        MULTI_OBJECTIVE_PROBLEM, algorithm1, ("n_gen", n_gen), seed=seed, verbose=False
-    )
-    res2 = minimize(
-        MULTI_OBJECTIVE_PROBLEM, algorithm2, ("n_gen", n_gen), seed=seed, verbose=False
-    )
+    res1 = minimize(MULTI_OBJECTIVE_PROBLEM, algorithm1, ("n_gen", n_gen), seed=seed, verbose=False)
+    res2 = minimize(MULTI_OBJECTIVE_PROBLEM, algorithm2, ("n_gen", n_gen), seed=seed, verbose=False)
 
     # Results should be identical
     np.testing.assert_allclose(
@@ -193,9 +189,7 @@ def test_tournament_comparator_forwards_random_state(comp):
     s1 = comp(pop, P, random_state=np.random.default_rng(123))
     s2 = comp(pop, P, random_state=np.random.default_rng(123))
 
-    np.testing.assert_array_equal(
-        s1, s2, err_msg=f"{comp.__name__} does not forward random_state on the CV branch"
-    )
+    np.testing.assert_array_equal(s1, s2, err_msg=f"{comp.__name__} does not forward random_state on the CV branch")
 
 
 def test_different_seeds_produce_different_results():
@@ -225,3 +219,28 @@ def test_different_seeds_produce_different_results():
             break
 
     assert different_found, "Different seeds should produce different results"
+
+
+def test_cmopso_and_archive_truncation_deterministic():
+    """CMOPSO and randomized archive truncation must be reproducible with a fixed seed (issue #829)."""
+    from pymoo.problems import get_problem
+    from pymoo.util.archive import MultiObjectiveArchive, RandomTruncation
+
+    problem = get_problem("dtlz2", n_obj=3)
+    runs_cmopso = [minimize(problem, CMOPSO(pop_size=40), ("n_gen", 15), seed=3, verbose=False).F for _ in range(2)]
+    np.testing.assert_array_equal(runs_cmopso[0], runs_cmopso[1])
+
+    runs_archive = [
+        minimize(
+            MULTI_OBJECTIVE_PROBLEM,
+            NSGA2(
+                pop_size=20,
+                archive=MultiObjectiveArchive(max_size=10, truncate_size=5, truncation=RandomTruncation()),
+            ),
+            ("n_gen", 10),
+            seed=7,
+            verbose=False,
+        ).archive.get("F")
+        for _ in range(2)
+    ]
+    np.testing.assert_array_equal(runs_archive[0], runs_archive[1])

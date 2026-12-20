@@ -109,7 +109,7 @@ class DIRECT(LocalSearch):
         else:
             if len(candidates) > self.n_max_candidates:
                 candidates = RankAndCrowdingSurvival().do(
-                    self.problem, pop, n_survive=self.n_max_candidates, algorithm=self
+                    self.problem, pop, n_survive=self.n_max_candidates, algorithm=self, random_state=self.random_state
                 )
 
             return candidates

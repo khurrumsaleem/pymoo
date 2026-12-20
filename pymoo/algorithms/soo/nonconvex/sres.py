@@ -50,7 +50,7 @@ class SRES(ES):
         if len(infills) < self.pop_size:
             infills = Population.merge(infills, self.pop)
 
-        self.pop = self.survival.do(self.problem, infills, n_survive=self.pop_size)
+        self.pop = self.survival.do(self.problem, infills, n_survive=self.pop_size, random_state=self.random_state)
 
 
 parse_doc_string(SRES.__init__)
